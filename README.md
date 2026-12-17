@@ -40,6 +40,44 @@ git clone https://github.com/Slop-Kingdom/opencode-local-only-tools ~/.config/op
 
 or for one project, clone into `.opencode/plugins/opencode-local-only-tools`. Restart OpenCode. No `npm install` needed.
 
+### NixOS and Home Manager
+
+The repository has no flake of its own; use it as a plain source input:
+
+```nix
+# flake.nix
+inputs.opencode-local-only-tools = {
+  url = "github:Slop-Kingdom/opencode-local-only-tools";
+  flake = false;
+};
+
+# home.nix (pass inputs through extraSpecialArgs)
+xdg.configFile."opencode/plugins/opencode-local-only-tools".source = inputs.opencode-local-only-tools;
+
+# the plugin does nothing until this names a server or tool
+xdg.configFile."opencode/local-only-tools.json".text = builtins.toJSON {
+  mcpServers = [ "github" ];
+};
+```
+
+Run `nix flake update opencode-local-only-tools` to move to a newer commit.
+
+### Install with an AI agent
+
+Paste this to your coding agent:
+
+```text
+Install the OpenCode 2 plugin https://github.com/Slop-Kingdom/opencode-local-only-tools by following the "Steps for agents" section of its README.
+```
+
+**Steps for agents:**
+
+1. Run `opencode --version`. Stop and tell the user if it is below 2.3.0; OpenCode 1.x plugins use a different API.
+2. If `~/.config/opencode` is a symlink into `/nix/store`, or the user's OpenCode config is managed by Home Manager, do not clone. Add the flake input and `xdg.configFile` lines from the NixOS section to their configuration, show the diff, and tell them to rebuild.
+3. Otherwise run `git clone --depth 1 https://github.com/Slop-Kingdom/opencode-local-only-tools ~/.config/opencode/plugins/opencode-local-only-tools`. Do not run `npm install`; the plugin has no runtime dependencies.
+4. The plugin does nothing until it is configured. List the MCP servers in the user's OpenCode config and ask which of them, and which other tools, must only ever be used by local models. Also ask whether any local model runs somewhere that is not on this machine or a private network. Write their answers to `~/.config/opencode/local-only-tools.json` (see Configure), or to the Home Manager option from step 2.
+5. Tell the user to restart OpenCode. To check it, they can switch to a cloud model and ask it to list its tools: the gated ones should be missing.
+
 ## Configure
 
 The plugin does nothing until you name at least one server or tool. Put options in your OpenCode config:
